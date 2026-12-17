@@ -1,0 +1,43 @@
+name: DAG Web demo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/web-demo.yml'
+      - 'Web/**'
+      - 'DAG/Typing/JapaneseRomajiDictionary.cs'
+  workflow_dispatch:
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build static demo
+        run: python3 Web/build.py publish
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: publish
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy Web demo
+        id: deploy
+        uses: actions/deploy-pages@v4

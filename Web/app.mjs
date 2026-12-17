@@ -23,8 +23,10 @@ function element(tag, attributes, content) {
 }
 
 function drawGraph(graph) {
-    const x = index => 52 + index * 189;
-    const width = x(graph.end) + 52;
+    const spacing = graph.end <= 4 ? 134 : 168;
+    const viewWidth = Math.max(480, graph.end * spacing + 104);
+    const startX = (viewWidth - graph.end * spacing) / 2;
+    const x = index => startX + index * spacing;
     const lanes = [];
     const shortcuts = graph.edges.filter(edge => edge.to - edge.from > 1)
         .sort((a, b) => (a.to - a.from) - (b.to - b.from));
@@ -39,7 +41,6 @@ function drawGraph(graph) {
 
     const baseline = 150 + Math.max(0, lanes.length - 1) * 56;
     const height = baseline + 63;
-    const viewWidth = Math.max(width, 480);
     svg.setAttribute("viewBox", `0 0 ${viewWidth} ${height}`);
     svg.style.minWidth = `${viewWidth}px`;
     svg.style.height = "auto";

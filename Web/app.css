@@ -1,0 +1,67 @@
+:root {
+    color-scheme: dark;
+    font-family: "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+    background: #0c1119;
+    color: #eaf0f7;
+    --muted: #9aaabe;
+    --border: #2a394a;
+    --current: #79c8ff;
+    --passed: #6de1ab;
+    --ahead: #9daec9;
+    --dropped: #596779;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 280px; }
+main { max-width: 1230px; margin: auto; padding: 0 32px 48px; }
+.masthead { display: flex; justify-content: space-between; align-items: center; min-height: 68px; border-bottom: 1px solid var(--border); }
+.wordmark { color: var(--current); font: 700 .9rem ui-monospace, monospace; letter-spacing: .1em; }
+a { color: var(--muted); text-underline-offset: .23em; }
+a:hover { color: white; }
+.intro { margin: 38px 0 27px; }
+h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 3.3rem); letter-spacing: -.045em; }
+.intro p { color: var(--muted); margin: 10px 0 0; }
+.controls, .graph-card { border: 1px solid var(--border); border-radius: 15px; background: #131d2a; }
+.controls { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 20px; }
+.question, .typing { padding: 21px 23px; min-width: 0; }
+.question { border-right: 1px solid var(--border); }
+label { display: block; font-weight: 700; margin-bottom: 9px; font-size: .92rem; }
+.field-line, .examples, .feedback { display: flex; flex-wrap: wrap; gap: 8px; }
+input, button { font: inherit; font-size: .92rem; border: 1px solid #3a4a61; border-radius: 8px; color: inherit; min-height: 42px; }
+input { width: 0; flex: 1 1 110px; min-width: 0; padding: 9px 11px; background: #0b1420; }
+#typing { font-family: ui-monospace, monospace; color: #eaf5ff; }
+button { padding: 8px 13px; background: #213146; cursor: pointer; font-weight: 650; }
+button:hover { background: #2f4561; }
+button.primary { background: var(--current); color: #071722; border-color: transparent; }
+button.primary:hover { background: #abddff; }
+:focus-visible { outline: 2px solid var(--current); outline-offset: 3px; }
+.examples, .feedback { margin-top: 12px; }
+.examples button { min-height: 31px; padding: 4px 10px; font-size: .875rem; }
+.feedback { align-items: center; justify-content: space-between; color: var(--muted); font-size: .875rem; min-height: 28px; }
+[data-result="miss"], .error { color: #ffaaa3; }
+[data-result="completed"] { color: var(--passed); }
+.error { margin: 10px 0 0; font-size: .875rem; }
+.graph-head, .graph-foot { padding: 16px 23px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.graph-head h2 { margin: 0; font-size: 1.1rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 9px 16px; list-style: none; padding: 0; margin: 0; color: var(--muted); font-size: .875rem; }
+.swatch { display: inline-block; width: 15px; height: 3px; margin: 0 6px 4px 0; border-radius: 2px; background: var(--ink); }
+.passed { --ink: var(--passed); } .current { --ink: var(--current); }
+.ahead { --ink: var(--ahead); } .dropped { --ink: var(--dropped); }
+.graph-scroll { max-width: 100%; overflow-x: auto; background: #101925; background-image: radial-gradient(#2a3b4e 1px, transparent 1px); background-size: 18px 18px; }
+#graph { display: block; width: 100%; }
+.edge-stroke { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+.edge-arrow { fill: var(--ink); }
+.edge-text { paint-order: stroke; stroke: #101925; stroke-width: 7px; stroke-linejoin: round; fill: var(--ink); }
+.kana-label { font-weight: 750; font-size: 17px; }
+.romaji-label, .node-index { font: 14px ui-monospace, monospace; }
+.node-circle { fill: #101925; stroke: #a5bedc; stroke-width: 2px; }
+.node-index { fill: #bdcbe0; }
+.graph-foot { color: var(--muted); font-size: .875rem; }
+#candidates { color: var(--current); font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+    main { padding: 0 15px 28px; }
+    .masthead { min-height: 54px; }
+    .intro { margin-top: 23px; }
+    .controls { grid-template-columns: 1fr; }
+    .question { border-right: 0; border-bottom: 1px solid var(--border); }
+    .question, .typing, .graph-head, .graph-foot { padding: 13px 15px; }
+}

@@ -1,16 +1,22 @@
 using System;
 using DAG.Definition;
 using DAG.Typing;
+using DAG.TypingOnly;
 
 public static class Program
 {
     private static int Main(string[] args)
     {
-        string answer = args.Length == 0 ? "まっちゃ" : args[0];
-        TypingDAG game;
+        bool typingOnly = args.Length > 0 && args[0] == "--typing-only";
+        int answerIndex = typingOnly ? 1 : 0;
+        string answer = args.Length > answerIndex ? args[answerIndex] : "まっちゃ";
+        Func<char, SearchResult> judgeKey;
         try
         {
-            game = new TypingDAG(answer, JapaneseRomajiDictionary.Create());
+            var dictionary = JapaneseRomajiDictionary.Create();
+            judgeKey = typingOnly
+                ? new TypingGame(answer, dictionary).Input
+                : new TypingDAG(answer, dictionary).Input;
         }
         catch (ArgumentException exception)
         {
@@ -51,7 +57,7 @@ public static class Program
             }
 
             // 受け取ったキーを1打ずつ判定する
-            var result = game.Input(key);
+            var result = judgeKey(key);
             if (result == SearchResult.Miss)
             {
                 misses++;

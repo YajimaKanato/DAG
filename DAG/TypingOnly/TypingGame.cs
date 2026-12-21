@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using DAG.Core;
 using DAG.Definition;
 using DAG.Dictionary;
 
@@ -39,11 +38,11 @@ namespace DAG.TypingOnly
                     if (!dictionary.TryGetCandidate(answer[from..to], out var candidates))
                         continue;
 
-                    var spellings = new List<Condition<string>>();
+                    var spellings = new List<string>();
                     foreach (string candidate in candidates)
                     {
                         if (!string.IsNullOrEmpty(candidate))
-                            spellings.Add(new Condition<string>(candidate));
+                            spellings.Add(candidate);
                     }
 
                     if (spellings.Count > 0)

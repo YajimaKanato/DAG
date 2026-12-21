@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using DAG.Core;
 using DAG.Definition;
 
 namespace DAG.TypingOnly
@@ -12,7 +11,7 @@ namespace DAG.TypingOnly
         /// <param name="Candidate">照合中のローマ字候補</param>
         /// <param name="NextIndex">候補の中で次に照合する文字の位置</param>
         private readonly record struct PendingEdge(
-            DAGEdge<string, string> Edge, string Candidate, int NextIndex);
+            TypingEdge Edge, string Candidate, int NextIndex);
 
         private readonly TypingNode _endNode;
         private HashSet<PendingEdge> _pendingEdges = new();
@@ -54,8 +53,8 @@ namespace DAG.TypingOnly
                     continue;
                 }
 
-                var destination = pending.Edge.Node;
-                string kanaPrefix = destination.Data;
+                var destination = pending.Edge.Destination;
+                string kanaPrefix = destination.KanaPrefix;
                 if (destination == _endNode)
                 {
                     ReachedKanaPrefix = kanaPrefix;
@@ -84,12 +83,12 @@ namespace DAG.TypingOnly
         /// <summary>指定ノードから出るエッジのローマ字候補を先頭から登録する</summary>
         /// <param name="pendingEdges">候補を追加する集合</param>
         /// <param name="node">次に進むエッジの出発ノード</param>
-        private static void AddCandidates(HashSet<PendingEdge> pendingEdges, DAGNode<string, string> node)
+        private static void AddCandidates(HashSet<PendingEdge> pendingEdges, TypingNode node)
         {
             foreach (var edge in node.Edges)
             {
-                foreach (var condition in edge.Conditions)
-                    pendingEdges.Add(new PendingEdge(edge, condition.ConditionObj, 0));
+                foreach (string candidate in edge.Candidates)
+                    pendingEdges.Add(new PendingEdge(edge, candidate, 0));
             }
         }
     }

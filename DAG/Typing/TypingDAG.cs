@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using DAG.Core;
 using DAG.Definition;
 using DAG.Dictionary;
-using DAG.TypingOnly;
 
 namespace DAG.Typing
 {
@@ -63,6 +62,23 @@ namespace DAG.Typing
             var result = _search.Search(key);
             _completed = result == SearchResult.Completed;
             return result;
+        }
+
+        /// <summary>ノードのデータに、そこまでに打ち終えたかなを持つ</summary>
+        private sealed class TypingNode : DAGNode<string, string>
+        {
+            public TypingNode(string kanaPrefix) : base(kanaPrefix)
+            {
+            }
+        }
+
+        /// <summary>ローマ字候補を通過条件に持つエッジ</summary>
+        private sealed class TypingEdge : DAGEdge<string, string>
+        {
+            public TypingEdge(TypingNode destination, IEnumerable<Condition<string>> conditions)
+                : base(destination, conditions)
+            {
+            }
         }
 
         /// <summary>ローマ字候補を1キーずつ照合する探索セッション</summary>

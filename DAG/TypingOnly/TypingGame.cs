@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DAG.Core;
 using DAG.Definition;
 using DAG.Dictionary;
 
@@ -38,15 +39,15 @@ namespace DAG.TypingOnly
                     if (!dictionary.TryGetCandidate(answer[from..to], out var candidates))
                         continue;
 
-                    var spellings = new List<string>();
+                    var spellings = new List<Condition<string>>();
                     foreach (string candidate in candidates)
                     {
                         if (!string.IsNullOrEmpty(candidate))
-                            spellings.Add(candidate);
+                            spellings.Add(new Condition<string>(candidate));
                     }
 
                     if (spellings.Count > 0)
-                        nodes[from].Edges.Add(new TypingEdge(destination, spellings));
+                        nodes[from].AddEdge(new TypingEdge(destination, spellings));
                 }
             }
 

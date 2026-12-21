@@ -3,13 +3,14 @@ using System.Collections.Generic;
 using DAG.Core;
 using DAG.Definition;
 using DAG.Dictionary;
+using DAG.TypingOnly;
 
 namespace DAG.Typing
 {
     /// <summary>お題と変換辞書からグラフを作り、キーを1打ずつ判定する</summary>
     public sealed class TypingDAG
     {
-        readonly DAGSearch<char, string, int> _search;
+        readonly DAGSearch<char, string, int, string> _search;
         bool _completed;
 
         public TypingDAG(string answer, IConversionDictionary<string, string> dictionary)
@@ -18,9 +19,9 @@ namespace DAG.Typing
             ArgumentNullException.ThrowIfNull(dictionary);
 
             // お題の先頭、各文字の境界、末尾にノードを置く
-            var nodes = new DAGNode<string>[answer.Length + 1];
+            var nodes = new TypingNode[answer.Length + 1];
             for (int index = 0; index < nodes.Length; index++)
-                nodes[index] = new DAGNode<string>();
+                nodes[index] = new TypingNode(answer[..index]);
 
             var endNode = nodes[^1];
 
@@ -44,14 +45,14 @@ namespace DAG.Typing
                     }
 
                     if (conditions.Count > 0)
-                        nodes[from].AddEdge(new DAGEdge<string>(nodes[to], conditions));
+                        nodes[from].AddEdge(new TypingEdge(nodes[to], conditions));
                 }
             }
 
             if (nodes[0].Edges.Count == 0)
                 throw new ArgumentException("変換辞書で入力できないお題です", nameof(answer));
 
-            _search = new DAGSearch<char, string, int>(nodes[0], endNode, 0, MatchKey);
+            _search = new TypingSearch(nodes[0], endNode);
         }
 
         public SearchResult Input(char key)
@@ -64,17 +65,27 @@ namespace DAG.Typing
             return result;
         }
 
-        static (ConditionResult, int) MatchKey(string candidate, int index, char key)
+        /// <summary>ローマ字候補を1キーずつ照合する探索セッション</summary>
+        private sealed class TypingSearch : DAGSearch<char, string, int, string>
         {
-            if (candidate[index] != key)
-                return (ConditionResult.NoMatch, index);
+            public TypingSearch(DAGNode<string, string> startNode, DAGNode<string, string> endNode)
+                : base(startNode, endNode, 0)
+            {
+            }
 
-            // 候補の最後の文字まで一致したらエッジを通過する
-            int nextIndex = index + 1;
-            if (nextIndex == candidate.Length)
-                return (ConditionResult.Match, nextIndex);
+            protected override ConditionResult Match(
+                string candidate, int index, char key, out int nextProgress)
+            {
+                nextProgress = index;
+                if (candidate[index] != key)
+                    return ConditionResult.NoMatch;
 
-            return (ConditionResult.PartialMatch, nextIndex);
+                // 候補の最後の文字まで一致したらエッジを通過する
+                nextProgress++;
+                return nextProgress == candidate.Length
+                    ? ConditionResult.Match
+                    : ConditionResult.PartialMatch;
+            }
         }
     }
 }

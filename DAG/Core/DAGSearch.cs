@@ -8,20 +8,19 @@ namespace DAG.Core
     /// <typeparam name="TInput">入力の型パラメータ</typeparam>
     /// <typeparam name="TCondition">条件の型パラメータ</typeparam>
     /// <typeparam name="TProgress">進捗度を表す型パラメータ</typeparam>
-    public sealed class DAGSearch<TInput, TCondition, TProgress>
+    /// <typeparam name="TNodeData">ノードにひもづくデータの型</typeparam>
+    public abstract class DAGSearch<TInput, TCondition, TProgress, TNodeData>
     {
         /// <summary>途中まで進んでいるエッジを定義したオブジェクト</summary>
         /// <param name="Edge">途中まで進んでいるエッジ</param>
         /// <param name="Condition">条件</param>
         /// <param name="Progress">条件のどれくらいの進捗度と比較するか</param>
-        readonly record struct PendingEdge(DAGEdge<TCondition> Edge, TCondition Condition, TProgress Progress);
+        readonly record struct PendingEdge(DAGEdge<TCondition, TNodeData> Edge, TCondition Condition, TProgress Progress);
 
         /// <summary>初期進捗度</summary>
         readonly TProgress _initialProgress;
         /// <summary>最後のノード</summary>
-        readonly DAGNode<TCondition> _endNode;
-        /// <summary>条件判定メソッド</summary>
-        readonly Func<TCondition, TProgress, TInput, (ConditionResult, TProgress)> _match;
+        readonly DAGNode<TCondition, TNodeData> _endNode;
         /// <summary>探索エッジ群</summary>
         HashSet<PendingEdge> _pendingEdges = new();
 
@@ -31,18 +30,14 @@ namespace DAG.Core
         /// <param name="startNode">開始ノード</param>
         /// <param name="endNode">終了ノード</param>
         /// <param name="initialProgress">初期進捗度</param>
-        /// <param name="match">TProgressを変更しないような条件判定メソッド</param>
         /// <exception cref="ArgumentNullException">引数がnull</exception>
-        public DAGSearch(DAGNode<TCondition> startNode,
-            DAGNode<TCondition> endNode,
-            TProgress initialProgress,
-            Func<TCondition, TProgress, TInput, (ConditionResult, TProgress)> match)
+        protected DAGSearch(DAGNode<TCondition, TNodeData> startNode,
+            DAGNode<TCondition, TNodeData> endNode,
+            TProgress initialProgress)
         {
             _endNode = endNode
                 ?? throw new ArgumentNullException(nameof(endNode));
             _initialProgress = initialProgress;
-            _match = match
-                ?? throw new ArgumentNullException(nameof(match));
 
             AddPendingEdge(_pendingEdges, startNode);
         }
@@ -61,7 +56,7 @@ namespace DAG.Core
             foreach (var pendingEdge in _pendingEdges)
             {
                 // 条件判定を行う
-                var (result, progress) = _match(pendingEdge.Condition, pendingEdge.Progress, input);
+                var result = Match(pendingEdge.Condition, pendingEdge.Progress, input, out var nextProgress);
 
                 switch (result)
                 {
@@ -78,7 +73,7 @@ namespace DAG.Core
                         break;
                     case ConditionResult.PartialMatch:
                         // 進捗を更新して探索エッジとして登録
-                        nextEdges.Add(pendingEdge with { Progress = progress });
+                        nextEdges.Add(pendingEdge with { Progress = nextProgress });
                         break;
                     default:
                         break;
@@ -99,14 +94,14 @@ namespace DAG.Core
         /// </summary>
         /// <param name="edges">条件判定待ちエッジのコレクション</param>
         /// <param name="node">ノード</param>
-        void AddPendingEdge(HashSet<PendingEdge> edges, DAGNode<TCondition> node)
+        void AddPendingEdge(HashSet<PendingEdge> edges, DAGNode<TCondition, TNodeData> node)
         {
             if (node == null) return;
 
             foreach (var edge in node.Edges)
             {
                 if (edge == null) continue;
-                foreach (var condition in edge?.Conditions)
+                foreach (var condition in edge.Conditions)
                 {
                     // 条件を取得
                     var value = condition.ConditionObj;
@@ -115,6 +110,16 @@ namespace DAG.Core
                 }
             }
         }
+
+        /// <summary>
+        /// 条件判定メソッド
+        /// </summary>
+        /// <param name="condition">条件</param>
+        /// <param name="progress">現在の進捗度。判定中は変更しない</param>
+        /// <param name="input">入力</param>
+        /// <param name="nextProgress">次回の照合に使う進捗度</param>
+        /// <returns>判定結果</returns>
+        protected abstract ConditionResult Match(TCondition condition, TProgress progress, TInput input, out TProgress nextProgress);
     }
 }
 

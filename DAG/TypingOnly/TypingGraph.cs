@@ -5,6 +5,14 @@ namespace DAG.TypingOnly
     /// <summary>お題の文字境界を表すノード</summary>
     internal sealed class TypingNode
     {
+        /// <summary>このノードまでに確定したかな</summary>
+        public string KanaPrefix { get; }
+
+        public TypingNode(string kanaPrefix)
+        {
+            KanaPrefix = kanaPrefix;
+        }
+
         /// <summary>この位置から出ていくエッジ群</summary>
         public List<TypingEdge> Edges { get; } = new();
     }

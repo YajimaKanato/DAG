@@ -17,6 +17,9 @@ namespace DAG.TypingOnly
         private HashSet<PendingEdge> _pendingEdges = new();
         private bool _completed;
 
+        /// <summary>最後にエッジを通過したときの到達かな。同じキーで複数到達した場合は最も先の位置</summary>
+        public string ReachedKanaPrefix { get; private set; } = string.Empty;
+
         /// <summary>開始ノードから出るエッジを最初の候補にする</summary>
         /// <param name="startNode">お題の先頭を表すノード</param>
         /// <param name="endNode">お題の末尾を表すノード</param>
@@ -36,6 +39,7 @@ namespace DAG.TypingOnly
 
             // 今の候補を走査しながら、次のキーで使う候補を別に集める
             var nextEdges = new HashSet<PendingEdge>();
+            string reachedKanaPrefix = string.Empty;
             foreach (var pending in _pendingEdges)
             {
                 if (pending.Candidate[pending.NextIndex] != key)
@@ -50,11 +54,16 @@ namespace DAG.TypingOnly
                 }
 
                 var destination = pending.Edge.Destination;
+                string kanaPrefix = destination.KanaPrefix;
                 if (destination == _endNode)
                 {
+                    ReachedKanaPrefix = kanaPrefix;
                     _completed = true;
                     return SearchResult.Completed;
                 }
+
+                if (kanaPrefix.Length > reachedKanaPrefix.Length)
+                    reachedKanaPrefix = kanaPrefix;
 
                 // 次のエッジは次のキーから照合する
                 AddCandidates(nextEdges, destination);
@@ -63,6 +72,9 @@ namespace DAG.TypingOnly
             // ミスしたキーでは候補と照合位置を更新しない
             if (nextEdges.Count == 0)
                 return SearchResult.Miss;
+
+            if (reachedKanaPrefix.Length > 0)
+                ReachedKanaPrefix = reachedKanaPrefix;
 
             _pendingEdges = nextEdges;
             return SearchResult.Accepted;

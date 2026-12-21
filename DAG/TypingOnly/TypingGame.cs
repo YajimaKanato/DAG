@@ -21,7 +21,7 @@ namespace DAG.TypingOnly
             // 先頭、各文字の境界、末尾にノードを置く
             var nodes = new TypingNode[answer.Length + 1];
             for (int i = 0; i < nodes.Length; i++)
-                nodes[i] = new TypingNode();
+                nodes[i] = new TypingNode(answer[..i]);
 
             var endNode = nodes[^1];
 
@@ -55,6 +55,9 @@ namespace DAG.TypingOnly
 
             _search = new TypingSearch(nodes[0], endNode);
         }
+
+        /// <summary>最後にエッジを通過したときの到達かな</summary>
+        public string ReachedKanaPrefix => _search.ReachedKanaPrefix;
 
         /// <summary>押されたキーを探索に渡し、入力結果を返す</summary>
         /// <param name="key">今回押されたキー</param>

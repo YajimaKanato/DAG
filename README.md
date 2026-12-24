@@ -33,7 +33,8 @@ dotnet run -- めっっちゃ
 
 | ファイル | 役割 |
 | --- | --- |
-| [`TypingGraph.cs`](DAG/TypingOnly/TypingGraph.cs) | ノードとエッジを定義します |
+| [`TypingNode.cs`](DAG/TypingOnly/TypingNode.cs) | かなの区切り位置と、そこから出るエッジを持ちます |
+| [`TypingEdge.cs`](DAG/TypingOnly/TypingEdge.cs) | 到着ノードとローマ字候補を持ちます |
 | [`TypingGame.cs`](DAG/TypingOnly/TypingGame.cs) | お題と変換辞書からDAGを作ります |
 | [`TypingSearch.cs`](DAG/TypingOnly/TypingSearch.cs) | 次のキーで続けられる候補を残します |
 

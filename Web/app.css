@@ -19,7 +19,10 @@ a { color: var(--muted); text-underline-offset: .23em; }
 a:hover { color: white; }
 .intro { margin: 38px 0 27px; }
 h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 3.3rem); letter-spacing: -.045em; }
-.intro p { color: var(--muted); margin: 10px 0 0; }
+.intro p { color: var(--muted); margin: 12px 0 0; }
+.demo-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.demo-links a { padding: 7px 11px; border: 1px solid var(--border); border-radius: 8px; text-decoration: none; }
+.demo-links a[aria-current="page"] { color: var(--current); border-color: var(--current); }
 .controls, .graph-card { border: 1px solid var(--border); border-radius: 15px; background: #131d2a; }
 .controls { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 20px; }
 .question, .typing { padding: 21px 23px; min-width: 0; }
@@ -42,11 +45,12 @@ button.primary:hover { background: #abddff; }
 .error { margin: 10px 0 0; font-size: .875rem; }
 .graph-head, .graph-foot { padding: 16px 23px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
 .graph-head h2 { margin: 0; font-size: 1.1rem; }
+#graph-size { margin: 5px 0 0; color: var(--muted); font-size: .875rem; }
 .legend { display: flex; flex-wrap: wrap; gap: 9px 16px; list-style: none; padding: 0; margin: 0; color: var(--muted); font-size: .875rem; }
 .swatch { display: inline-block; width: 15px; height: 3px; margin: 0 6px 4px 0; border-radius: 2px; background: var(--ink); }
 .passed { --ink: var(--passed); } .current { --ink: var(--current); }
 .ahead { --ink: var(--ahead); } .dropped { --ink: var(--dropped); }
-.graph-scroll { max-width: 100%; overflow-x: auto; background: #101925; background-image: radial-gradient(#2a3b4e 1px, transparent 1px); background-size: 18px 18px; }
+.graph-scroll { max-width: 100%; max-height: 72vh; overflow: auto; background: #101925; background-image: radial-gradient(#2a3b4e 1px, transparent 1px); background-size: 18px 18px; }
 #graph { display: block; width: 100%; }
 .edge-stroke { fill: none; stroke: var(--ink); stroke-width: 2.5; }
 .edge-arrow { fill: var(--ink); }
@@ -54,6 +58,7 @@ button.primary:hover { background: #abddff; }
 .kana-label { font-weight: 750; font-size: 17px; }
 .romaji-label, .node-index { font: 14px ui-monospace, monospace; }
 .node-circle { fill: #101925; stroke: #a5bedc; stroke-width: 2px; }
+.intermediate-node { fill: #7389a4; }
 .node-index { fill: #bdcbe0; }
 .graph-foot { color: var(--muted); font-size: .875rem; }
 #candidates { color: var(--current); font-family: ui-monospace, monospace; overflow-wrap: anywhere; }

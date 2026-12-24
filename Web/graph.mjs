@@ -1,20 +1,51 @@
-export function buildGraph(answer, dictionary) {
+export function buildGraph(answer, dictionary, mode = "multi") {
     const kana = Array.from(answer);
-    const outgoing = Array.from({ length: kana.length + 1 }, () => []);
+    const end = kana.length;
+    const nodes = Array.from({ length: end + 1 }, (_, offset) => ({ offset, depth: 0 }));
+    const outgoing = nodes.map(() => []);
     const edges = [];
-    for (let from = kana.length - 1; from >= 0; from--) {
-        for (let to = from + 1; to <= kana.length; to++) {
-            if (to !== kana.length && outgoing[to].length === 0) continue;
+    const intermediates = new Map();
+
+    function addEdge(from, to, segment, words) {
+        const edge = { id: edges.length, from, to, segment, words };
+        edges.push(edge);
+        outgoing[from].push(edge);
+    }
+
+    function addPath(from, to, segment, word) {
+        let current = from;
+        for (let index = 0; index < word.length - 1; index++) {
+            const key = word[index];
+            const transition = current + ":" + key;
+            let next = intermediates.get(transition);
+            if (next === undefined) {
+                next = nodes.length;
+                nodes.push({ offset: from, depth: index + 1 });
+                outgoing.push([]);
+                addEdge(current, next, "", [key]);
+                if (mode === "shared") intermediates.set(transition, next);
+            }
+            current = next;
+        }
+        addEdge(current, to, segment, [word.at(-1)]);
+    }
+
+    for (let from = end - 1; from >= 0; from--) {
+        for (let to = from + 1; to <= end; to++) {
+            if (to !== end && outgoing[to].length === 0) continue;
             const segment = kana.slice(from, to).join("");
-            const words = Object.hasOwn(dictionary, segment) ? dictionary[segment] : [];
+            const words = Object.hasOwn(dictionary, segment) ? dictionary[segment].filter(Boolean) : [];
             if (!words.length) continue;
-            const edge = { id: edges.length, from, to, segment, words };
-            edges.push(edge);
-            outgoing[from].push(edge);
+            if (mode === "multi") {
+                addEdge(from, to, segment, words);
+            } else {
+                for (const word of words) addPath(from, to, segment, word);
+            }
         }
     }
+
     if (!outgoing[0].length) throw new Error("このお題はローマ字に変換できません");
-    return { kana, outgoing, edges, end: kana.length };
+    return { kana, nodes, outgoing, edges, end };
 }
 
 export class TypingSearch {

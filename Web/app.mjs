@@ -9,6 +9,20 @@ const error = document.querySelector("#error");
 const misses = document.querySelector("#misses");
 const candidateOutput = document.querySelector("#candidates");
 const svg = document.querySelector("#graph");
+const graphSize = document.querySelector("#graph-size");
+const descriptions = {
+    multi: "かなの区間ごとに、ローマ字候補を1本のエッジに載せます",
+    single: "ローマ字候補ごとに、1キーずつ進む経路を作ります",
+    shared: "同じノードから始まるローマ字候補の共通部分を、先頭から1本の経路にまとめます",
+};
+const requestedMode = new URLSearchParams(location.search).get("mode");
+const mode = Object.hasOwn(descriptions, requestedMode) ? requestedMode : "multi";
+
+document.querySelector(`[data-mode="${mode}"]`).setAttribute("aria-current", "page");
+document.querySelector("#mode-description").textContent = descriptions[mode];
+document.querySelector("#graph-description").textContent = mode === "multi"
+    ? "大きな丸はかなの境界、矢印はその区間のローマ字候補"
+    : "大きな丸はかなの境界、小さな丸はローマ字候補の途中";
 
 let game;
 let typed = "";
@@ -22,7 +36,46 @@ function element(tag, attributes, content) {
     return node;
 }
 
-function drawGraph(graph) {
+function prepareGraph(graph, width, height) {
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.style.minWidth = `${width}px`;
+    svg.style.height = "auto";
+    svg.setAttribute("aria-label", `「${graph.kana.join("")}」の入力経路`);
+    svg.replaceChildren();
+    edgeViews = new Map();
+    graphSize.textContent = `ノード ${graph.nodes.length} ・ エッジ ${graph.edges.length}`;
+}
+
+function drawEdge(edge, path, arrow, labelX, labelY, showKana) {
+    const group = element("g", { class: "ahead" });
+    const title = [edge.segment, edge.words.join(", ")].filter(Boolean).join(" / ");
+    group.append(
+        element("title", {}, title),
+        element("path", { d: path, class: "edge-stroke" }),
+        element("polygon", { points: arrow, class: "edge-arrow" }),
+    );
+    if (showKana) {
+        group.append(element("text", {
+            x: labelX, y: labelY - 17, "text-anchor": "middle", class: "edge-text kana-label",
+        }, edge.segment));
+    }
+    const candidates = element("text", {
+        x: labelX, y: labelY, "text-anchor": "middle", class: "edge-text romaji-label",
+    });
+    group.append(candidates);
+    svg.append(group);
+    edgeViews.set(edge.id, { group, candidates });
+}
+
+function drawBoundary(index, end, x, y) {
+    svg.append(
+        element("circle", { cx: x, cy: y, r: 11, class: "node-circle" }),
+        element("text", { x, y: y + 33, "text-anchor": "middle", class: "node-index" },
+            index === 0 ? "0 · 先頭" : index === end ? `${index} · 末尾` : index),
+    );
+}
+
+function drawMultiGraph(graph) {
     const spacing = graph.end <= 4 ? 134 : 168;
     const viewWidth = Math.max(480, graph.end * spacing + 104);
     const startX = (viewWidth - graph.end * spacing) / 2;
@@ -41,15 +94,9 @@ function drawGraph(graph) {
 
     const baseline = 150 + Math.max(0, lanes.length - 1) * 56;
     const height = baseline + 63;
-    svg.setAttribute("viewBox", `0 0 ${viewWidth} ${height}`);
-    svg.style.minWidth = `${viewWidth}px`;
-    svg.style.height = "auto";
-    svg.setAttribute("aria-label", `「${graph.kana.join("")}」の入力経路`);
-    svg.replaceChildren();
-    edgeViews = new Map();
+    prepareGraph(graph, viewWidth, height);
 
     for (const edge of graph.edges) {
-        const group = element("g", { class: "ahead" });
         const startX = x(edge.from) + 13;
         const endX = x(edge.to) - 15;
         const middle = (startX + endX) / 2;
@@ -67,24 +114,91 @@ function drawGraph(graph) {
             labelY = y - rise * 0.75 - 23;
         }
 
-        const kana = element("text", { x: middle, y: labelY, "text-anchor": "middle", class: "edge-text kana-label" }, edge.segment);
-        const candidates = element("text", { x: middle, y: labelY + 17, "text-anchor": "middle", class: "edge-text romaji-label" });
-        group.append(
-            element("title", {}, `${edge.segment} / ${edge.words.join(", ")}`),
-            element("path", { d: edgePath, class: "edge-stroke" }),
-            element("polygon", { points: arrow, class: "edge-arrow" }),
-            kana, candidates,
-        );
-        svg.append(group);
-        edgeViews.set(edge.id, { group, candidates });
+        drawEdge(edge, edgePath, arrow, middle, labelY + 17, true);
     }
 
-    for (let i = 0; i <= graph.end; i++) {
-        svg.append(
-            element("circle", { cx: x(i), cy: baseline, r: 11, class: "node-circle" }),
-            element("text", { x: x(i), y: baseline + 33, "text-anchor": "middle", class: "node-index" },
-                i === 0 ? "0 · 先頭" : i === graph.end ? `${i} · 末尾` : i),
-        );
+    for (let i = 0; i <= graph.end; i++) drawBoundary(i, graph.end, x(i), baseline);
+}
+
+function drawCharacterGraph(graph) {
+    const columnWidth = 78;
+    const rowHeight = 47;
+    const baseline = 106;
+    const maxDepth = Array(graph.end + 1).fill(0);
+    const positions = [];
+    for (const { offset, depth } of graph.nodes)
+        maxDepth[offset] = Math.max(maxDepth[offset], depth);
+
+    let nextX = 62;
+    for (let offset = 0; offset <= graph.end; offset++) {
+        positions[offset] = { x: nextX, y: baseline };
+        nextX += (maxDepth[offset] + 1) * columnWidth;
+    }
+
+    // Assign each branch a row and center its shared nodes over their children.
+    let bottom = baseline;
+    let rowY = baseline;
+    function place(node) {
+        const children = graph.outgoing[node].filter(edge => graph.nodes[edge.to].depth > 0);
+        if (children.length === 0) rowY += rowHeight;
+        const childRows = children.map(edge => place(edge.to));
+        const y = childRows.length ? (childRows[0] + childRows.at(-1)) / 2 : rowY;
+        const { offset, depth } = graph.nodes[node];
+        positions[node] = { x: positions[offset].x + depth * columnWidth, y };
+        return y;
+    }
+    for (let offset = 0; offset < graph.end; offset++) {
+        rowY = baseline + 10;
+        for (const edge of graph.outgoing[offset]) {
+            if (graph.nodes[edge.to].depth > 0) place(edge.to);
+        }
+        bottom = Math.max(bottom, rowY);
+    }
+
+    prepareGraph(graph, Math.max(480, nextX - 16), bottom + 42);
+    const directRoutes = new Map();
+    for (const edge of graph.edges) {
+        const from = positions[edge.from];
+        const to = positions[edge.to];
+        const startX = from.x + (edge.from <= graph.end ? 12 : 5);
+        const endX = to.x - (edge.to <= graph.end ? 13 : 6);
+        const middle = (startX + endX) / 2;
+        let startY = from.y;
+        let endY = to.y;
+        let bendY = (startY + endY) / 2;
+        let labelX = middle;
+        let labelY = bendY - 7;
+        let path = `M ${startX} ${startY} C ${middle} ${startY}, ${middle} ${endY}, ${endX} ${endY}`;
+        let arrow = `${endX},${endY} ${endX - 8},${endY - 4} ${endX - 8},${endY + 4}`;
+
+        if (edge.from <= graph.end && edge.to <= graph.end) {
+            const route = edge.from + ":" + edge.to;
+            const lane = directRoutes.get(route) ?? 0;
+            directRoutes.set(route, lane + 1);
+            startY -= 5;
+            endY -= 5;
+            // Parallel one-key candidates take separate arcs.
+            bendY = Math.max(15, startY - 30 - lane * 22);
+            path = `M ${startX} ${startY} Q ${middle} ${bendY}, ${endX} ${endY}`;
+            const angle = Math.atan2(endY - bendY, endX - middle);
+            const backX = endX - Math.cos(angle) * 8;
+            const backY = endY - Math.sin(angle) * 8;
+            const sideX = Math.sin(angle) * 4;
+            const sideY = Math.cos(angle) * 4;
+            arrow = `${endX},${endY} ${backX + sideX},${backY - sideY} ${backX - sideX},${backY + sideY}`;
+            labelY = (startY + bendY) / 2 - 7;
+        } else if (edge.to <= graph.end) {
+            // Keep the key near its branch when the edge spans multiple columns.
+            labelX = startX + 22;
+            labelY = startY - 8;
+        }
+        drawEdge(edge, path, arrow, labelX, labelY, false);
+    }
+
+    for (let index = 0; index < positions.length; index++) {
+        const { x, y } = positions[index];
+        if (index <= graph.end) drawBoundary(index, graph.end, x, y);
+        else svg.append(element("circle", { cx: x, cy: y, r: 4, class: "intermediate-node" }));
     }
 }
 
@@ -107,7 +221,7 @@ function refresh() {
 
 function start(focus = true) {
     try {
-        const graph = buildGraph(answer.value.trim(), dictionary);
+        const graph = buildGraph(answer.value.trim(), dictionary, mode);
         game = new TypingSearch(graph);
         typed = "";
         missCount = 0;
@@ -116,7 +230,9 @@ function start(focus = true) {
         error.hidden = true;
         answer.removeAttribute("aria-invalid");
         input.readOnly = false;
-        drawGraph(graph);
+        if (mode === "multi") drawMultiGraph(graph);
+        else drawCharacterGraph(graph);
+        svg.parentElement.scrollTo(0, 0);
         refresh();
         if (focus) input.focus();
     } catch (exception) {

@@ -16,7 +16,12 @@
   </header>
   <div class="intro">
     <h1>DAG タイピングデモ</h1>
-    <p>ローマ字を打つたびに、答えへ進める経路が絞られます</p>
+    <nav class="demo-links" aria-label="グラフの構築方法">
+      <a href="./" data-mode="multi">複数文字エッジ版</a>
+      <a href="./?mode=single" data-mode="single">単文字エッジ版</a>
+      <a href="./?mode=shared" data-mode="shared">共通プレフィックス版</a>
+    </nav>
+    <p id="mode-description"></p>
   </div>
 
   <section class="controls" aria-label="タイピング">
@@ -50,7 +55,10 @@
 
   <section class="graph-card" aria-labelledby="graph-title">
     <header class="graph-head">
-      <h2 id="graph-title">入力経路</h2>
+      <div>
+        <h2 id="graph-title">入力経路</h2>
+        <p id="graph-size"></p>
+      </div>
       <ul class="legend">
         <li><i class="swatch passed"></i>通過済み</li>
         <li><i class="swatch current"></i>照合中・次の候補</li>
@@ -62,7 +70,7 @@
       <svg id="graph" role="img" aria-label="タイピングの入力経路"></svg>
     </div>
     <div class="graph-foot">
-      <span>丸は答えの中の位置、矢印はかなのまとまりとローマ字候補</span>
+      <span id="graph-description"></span>
       <output id="candidates" aria-label="現在のローマ字候補"></output>
     </div>
   </section>

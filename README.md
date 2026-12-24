@@ -36,6 +36,7 @@ dotnet run -- めっっちゃ
 | [`TypingNode.cs`](DAG/TypingOnly/TypingNode.cs) | かなの区切り位置と、そこから出るエッジを持ちます |
 | [`TypingEdge.cs`](DAG/TypingOnly/TypingEdge.cs) | 到着ノードとローマ字候補を持ちます |
 | [`TypingGame.cs`](DAG/TypingOnly/TypingGame.cs) | お題と変換辞書からDAGを作ります |
+| [`PendingEdge.cs`](DAG/TypingOnly/PendingEdge.cs) | 照合するエッジ、ローマ字候補、次に比べる文字の位置を持ちます |
 | [`TypingSearch.cs`](DAG/TypingOnly/TypingSearch.cs) | 次のキーで続けられる候補を残します |
 
 出題時は、答えの先頭・末尾・各文字の境界にノードを置きます。ノード間のかなを辞書で引き、打ち方が見つかれば、その候補を載せたエッジを前から後ろに張ります。末尾側から組み立てることで、末尾に到達できる経路だけが残ります。

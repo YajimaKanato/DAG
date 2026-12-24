@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using DAG.Definition;
 using DAG.Dictionary;
 
@@ -10,50 +9,27 @@ namespace DAG.TypingOnly
     {
         private readonly TypingSearch _search;
 
-        /// <summary>お題の文字境界と変換辞書から、判定に使うDAGを作る</summary>
+        /// <summary>複数文字エッジでタイピングゲームを初期化する</summary>
+        public TypingGame(string answer, IConversionDictionary<string, string> dictionary)
+            : this(answer, dictionary, new MultiCharacterGraphBuilder())
+        {
+        }
+
+        /// <summary>指定されたビルダーでグラフを作り、探索を初期化する</summary>
         /// <param name="answer">お題のかな文字列</param>
         /// <param name="dictionary">かなの区間からローマ字候補を取得する辞書</param>
-        public TypingGame(string answer, IConversionDictionary<string, string> dictionary)
+        /// <param name="graphBuilder">グラフの構築方法</param>
+        public TypingGame(
+            string answer,
+            IConversionDictionary<string, string> dictionary,
+            ITypingGraphBuilder graphBuilder)
         {
             ArgumentException.ThrowIfNullOrEmpty(answer);
             ArgumentNullException.ThrowIfNull(dictionary);
+            ArgumentNullException.ThrowIfNull(graphBuilder);
 
-            // 先頭、各文字の境界、末尾にノードを置く
-            var nodes = new TypingNode[answer.Length + 1];
-            for (int i = 0; i < nodes.Length; i++)
-                nodes[i] = new TypingNode(answer[..i]);
-
-            var endNode = nodes[^1];
-
-            // 末尾側から作ることで、最後まで打てる区間だけをエッジにする
-            for (int from = answer.Length - 1; from >= 0; from--)
-            {
-                for (int to = from + 1; to < nodes.Length; to++)
-                {
-                    var destination = nodes[to];
-                    if (destination != endNode && destination.Edges.Count == 0)
-                        continue;
-
-                    // 二つのノードの間にあるかなで変換辞書を引く
-                    if (!dictionary.TryGetCandidate(answer[from..to], out var candidates))
-                        continue;
-
-                    var spellings = new List<string>();
-                    foreach (string candidate in candidates)
-                    {
-                        if (!string.IsNullOrEmpty(candidate))
-                            spellings.Add(candidate);
-                    }
-
-                    if (spellings.Count > 0)
-                        nodes[from].AddEdge(new TypingEdge(destination, spellings));
-                }
-            }
-
-            if (nodes[0].Edges.Count == 0)
-                throw new ArgumentException("変換辞書で入力できないお題です", nameof(answer));
-
-            _search = new TypingSearch(nodes[0], endNode);
+            var (startNode, endNode) = graphBuilder.Build(answer, dictionary);
+            _search = new TypingSearch(startNode, endNode);
         }
 
         /// <summary>最後にエッジを通過したときの到達かな</summary>

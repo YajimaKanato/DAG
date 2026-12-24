@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace DAG.TypingOnly
 {
     /// <summary>お題の文字境界を表すノード</summary>
-    internal sealed class TypingNode
+    public sealed class TypingNode
     {
         private readonly string _kanaPrefix;
         private readonly List<TypingEdge> _edges = new();

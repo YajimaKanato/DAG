@@ -35,7 +35,8 @@ dotnet run -- めっっちゃ
 | --- | --- |
 | [`TypingNode.cs`](DAG/TypingOnly/TypingNode.cs) | かなの区切り位置と、そこから出るエッジを持ちます |
 | [`TypingEdge.cs`](DAG/TypingOnly/TypingEdge.cs) | 到着ノードとローマ字候補を持ちます |
-| [`TypingGame.cs`](DAG/TypingOnly/TypingGame.cs) | お題と変換辞書からDAGを作ります |
+| [`TypingGame.cs`](DAG/TypingOnly/TypingGame.cs) | ビルダーで作ったDAGを使って入力を判定します |
+| [`GraphBuilder/`](DAG/TypingOnly/GraphBuilder) | お題と変換辞書からDAGを作るビルダーをまとめています |
 | [`PendingEdge.cs`](DAG/TypingOnly/PendingEdge.cs) | 照合するエッジ、ローマ字候補、次に比べる文字の位置を持ちます |
 | [`TypingSearch.cs`](DAG/TypingOnly/TypingSearch.cs) | 次のキーで続けられる候補を残します |
 

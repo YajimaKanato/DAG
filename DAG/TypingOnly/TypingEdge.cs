@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace DAG.TypingOnly
 {
     /// <summary>到着ノードと、その区間を打てるローマ字候補を持つエッジ</summary>
-    internal sealed class TypingEdge
+    public sealed class TypingEdge
     {
         private readonly TypingNode _destination;
         private readonly List<string> _candidates;
